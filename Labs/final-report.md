@@ -1,6 +1,6 @@
 # Фінальний звіт — UniSlot (SSDM_12)
 
-**Дата:** 08.12.2026 · **Реліз на момент здачі:** [`v0.1.1`](https://github.com/ukma-fin-ssdm-2026/SSDM_12/releases/tag/v0.1.1) · **Гілка:** `main`
+**Дата:** 11.12.2026 · **Реліз на момент здачі:** [`v0.2.0`](https://github.com/ukma-fin-ssdm-2026/SSDM_12/releases/tag/v0.2.0) · **Гілка:** `main`
 
 ## 1. Що зроблено і що не встигли
 
@@ -92,9 +92,9 @@ uvicorn api.main:app --app-dir src --reload --port 3000
 - **SonarQube Cloud:** Security Rating **E → A, 0 issues** (з 16.11.2026); когнітивна
   складність найважчої функції 146 → 44; регресій 0, +38 нових тестів —
   [`docs/refactoring/sonarcloud-report.md`](../docs/refactoring/sonarcloud-report.md).
-- **Реліз і CHANGELOG:** тег [`v0.1.1`](https://github.com/ukma-fin-ssdm-2026/SSDM_12/releases/tag/v0.1.1)
-  (SemVer, автоматично з Conventional Commits), повний журнал —
-  [`CHANGELOG.md`](../CHANGELOG.md).
+- **Реліз і CHANGELOG:** тег [`v0.2.0`](https://github.com/ukma-fin-ssdm-2026/SSDM_12/releases/tag/v0.2.0)
+  (SemVer, автоматично з Conventional Commits через `scripts/release.py`/`release.yml`;
+  попередній тег — `v0.1.1`), повний журнал — [`CHANGELOG.md`](../CHANGELOG.md).
 - **Надійність:** Resilience Scavenger Hunt — 9 знахідок, 5 виправлено, 3 лишаються відкритими
   (R-03, R-06, R-09 — одночасність під глобальним блокуванням, вичерпання пулу з'єднань,
   побічний ефект імпорту MCP) — [`docs/reliability/reliability-report.md`](../docs/reliability/reliability-report.md).
