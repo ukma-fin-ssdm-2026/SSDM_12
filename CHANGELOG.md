@@ -13,6 +13,8 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-11
+
 ### Added
 
 - `docs/ci-cd/dora-auto.json` і звіт автоматичних DORA-метрик (частота деплоїв, lead time,
@@ -99,6 +101,7 @@
 - Перевірки місткості в `update_resource` винесено у дві функції зі збереженням порядку
   перевірок — *Extract Method* ×2; когнітивна складність 11 → 4 (Лаб 8, цикл 1, #196).
 
-[Unreleased]: https://github.com/ukma-fin-ssdm-2026/SSDM_12/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/ukma-fin-ssdm-2026/SSDM_12/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/ukma-fin-ssdm-2026/SSDM_12/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/ukma-fin-ssdm-2026/SSDM_12/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/ukma-fin-ssdm-2026/SSDM_12/releases/tag/v0.1.0
