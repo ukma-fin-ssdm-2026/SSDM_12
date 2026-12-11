@@ -31,15 +31,20 @@ FR-050/052/053/067 і REL-002 (вимоги саме US-005) прибрано, �
 та ін'єкцією збою.
 
 **Не встигли:** OQ-001 (числові межі блокування після невдалих спроб входу) лишається відкритим
-питанням — поточні значення в конфігурації тимчасові; публічного розгортання системи немає
-(конфігурація Render готова в `main`, але сервіс не створено — [`docs/deployment/render.md`](../docs/deployment/render.md));
-три надійнісні ризики лишаються відкритими (R-03, R-06, R-09 —
+питанням — поточні значення в конфігурації тимчасові; три надійнісні ризики лишаються
+відкритими (R-03, R-06, R-09 —
 [`docs/reliability/reliability-report.md`](../docs/reliability/reliability-report.md)).
+Публічне розгортання на Render виконано й перевірено 11.12.2026 (деталі — §3 нижче і
+[`docs/deployment/render.md`](../docs/deployment/render.md)).
 FR-015/068 (календар провайдера й журнал аудиту) реалізовано й перевірено (деталі —
 [`docs/implementation/load-worker-calendar-audit.md`](../docs/implementation/load-worker-calendar-audit.md)),
 але досі не мають власних user stories — лише запис у відкритих питаннях (OQ-004).
 
 ## 2. Як запустити і перевірити
+
+**Публічна демонстрація (не потребує локального запуску):**
+[`https://unislot-api.onrender.com`](https://unislot-api.onrender.com/) — Web UI на `/`,
+Swagger UI на `/api-docs`, health-check на `/health`.
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
@@ -95,6 +100,12 @@ uvicorn api.main:app --app-dir src --reload --port 3000
   побічний ефект імпорту MCP) — [`docs/reliability/reliability-report.md`](../docs/reliability/reliability-report.md).
 - **DORA-метрики:** вікно 19.10–09.11.2026, 104 запуски CI на `main`, частота збоїв 6/104 —
   [`docs/ci-cd/dora-summary.md`](../docs/ci-cd/dora-summary.md).
+- **Публічне розгортання (Render, перевірено 11.12.2026):**
+  [`https://unislot-api.onrender.com`](https://unislot-api.onrender.com/) — `GET /health` →
+  `200 {"status":"ok"}`; `POST /api/v1/auth/login` → `200` з коректним `csrf_token` і
+  Secure/HttpOnly cookie-сесією; Web UI та Swagger UI відкриваються; логи `unislot-worker`
+  чисті (регулярні цикли обробки черги нагадувань без трейсбеків). Деталі й кроки —
+  [`docs/deployment/render.md`](../docs/deployment/render.md).
 
 ## 4. Відомі обмеження, дефекти, вразливості, наступні кроки
 

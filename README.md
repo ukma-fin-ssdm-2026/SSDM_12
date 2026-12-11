@@ -10,8 +10,9 @@ UniSlot — вебсистема, у якій викладач або відпо
 політиками бронювання. Система гарантує відсутність накладок навіть за одночасних спроб
 бронювання, надсилає нагадування та веде журнал аудиту адміністративних дій.
 
-**Публічна демонстрація:** наразі не запущена (тимчасовий тунель з ПК учасника вимкнено
-з 02.11.2026). Умови повторного запуску — [нижче](#публічне-розгортання); локальний запуск —
+**Публічна демонстрація:** [UniSlot на Render](https://unislot-api.onrender.com/) —
+Web UI на `/`, Swagger UI на [`/api-docs`](https://unislot-api.onrender.com/api-docs).
+Деталі середовища — [нижче](#публічне-розгортання); локальний запуск —
 [«Запуск на своєму комп'ютері»](#запуск-на-своєму-комп'ютері).
 
 ## Документи проєкту
@@ -364,27 +365,30 @@ SSDM_12/
 | Якість коду | Ruff, Bandit, detect-secrets, pip-audit, import-linter, pre-commit, Dependabot; SonarCloud — Лаб 8 |
 | CI/CD | GitHub Actions |
 | Локальне середовище | Python 3.12 + PostgreSQL 16, нативний запуск |
-| Публічне середовище | Тимчасовий HTTPS-тунель localhost.run до локального API й PostgreSQL; Render підготовлений для окремого розгортання |
+| Публічне середовище | Render Blueprint (`render.yaml`): web-сервіс `unislot-api` (Free), PostgreSQL 16 `unislot-midterm-db` (Free), фоновий worker `unislot-worker` (платний план 0.5 CPU/512 MB, $7/міс) |
 
 Обґрунтування вибору — у [`Project-Description.md`](Project-Description.md), §2.6.
 
 ### Публічне розгортання
 
-**Стан на 11.12.2026: не запущено.** Адреса тунелю (`14bbbee230185d.lhr.life`) була
-тимчасовою й перестала відповідати після 02.11 — безкоштовне ім'я localhost.run
-змінюється при кожному новому запуску, і процес оновлення адреси в README не був
-автоматизований. Таблицю з адресами буде відновлено тут одразу після повторного запуску
-(кроки — [інструкція локального HTTPS-тунелю](docs/deployment/local-tunnel.md)) або
-замінено на постійну адресу Render (нижче).
+**Стан на 11.12.2026: запущено.** Постійна адреса —
+[`https://unislot-api.onrender.com`](https://unislot-api.onrender.com/). Web UI на `/`,
+Swagger UI на [`/api-docs`](https://unislot-api.onrender.com/api-docs),
+health-check — [`/health`](https://unislot-api.onrender.com/health).
 
-FastAPI, PostgreSQL 16 та Worker за задумом працюють локально з HTTPS-доступом через
-localhost.run; парольний вхід, cookie Secure/HttpOnly, токени `demo-*` вимкнені.
-Доступність вимагає ввімкненого ПК учасника, інтернету й одночасно запущених API, БД,
-Worker та тунелю — саме тому це не гарантія безперервної роботи.
+Розгорнуто через [`render.yaml`](render.yaml) за інструкцією
+[`docs/deployment/render.md`](docs/deployment/render.md): окрема PostgreSQL-база з
+обмеженою runtime-роллю `unislot_app` (без прав власника), парольний вхід із
+Argon2id, Secure/HttpOnly cookie-сесії, `demo-*` токени вимкнені
+(`UNISLOT_DEMO_AUTH=0`). Фоновий worker обробляє чергу нагадувань окремим процесом
+(платний план — безкоштовного тарифу для background worker на Render немає).
 
-GitHub Pages залишається статичною документацією Swagger. Для окремого розгортання
-на Render підготовлено [`render.yaml`](render.yaml) та
-[інструкцію](docs/deployment/render.md); Render-сервіс ще не створений.
+Попередній тимчасовий HTTPS-тунель localhost.run до локального API (адреса
+`14bbbee230185d.lhr.life`) більше не використовується — замінений постійним
+розгортанням на Render вище; інструкція локального тунелю лишається в
+[`docs/deployment/local-tunnel.md`](docs/deployment/local-tunnel.md) як запасний варіант.
+
+GitHub Pages залишається статичною документацією Swagger.
 
 ## Робочий процес
 

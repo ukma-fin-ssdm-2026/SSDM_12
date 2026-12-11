@@ -1,8 +1,10 @@
 # Публічне розгортання UniSlot на Render
 
-> **Стан:** конфігурація є в `main`, Render-сервіс ще не створено.
-> Тимчасова демонстрація з ПК учасника описана в [README](../../README.md#публічне-розгортання)
-> та [інструкції HTTPS-тунелю](local-tunnel.md). Секрети й облікові дані в Git не додавати.
+> **Стан на 11.12.2026: розгорнуто й перевірено.** Публічна адреса —
+> [`https://unislot-api.onrender.com`](https://unislot-api.onrender.com/) (деталі —
+> [README](../../README.md#публічне-розгортання)). Попередній тимчасовий HTTPS-тунель з ПК
+> учасника ([інструкція](local-tunnel.md)) більше не потрібен як основний шлях демонстрації.
+> Секрети й облікові дані в Git не додавати.
 
 GitHub Pages публікує статичні файли й не виконує Python/FastAPI. Тому на сторінці
 `ukma-fin-ssdm-2026.github.io/SSDM_12/` залишається Swagger-документація, а API, база та
@@ -23,6 +25,9 @@ Worker мають працювати на окремому хостингу. Д�
   Worker. Документація: [FastAPI](https://render.com/docs/deploy-fastapi),
   [worker plans](https://render.com/docs/compute-plans),
   [free services](https://render.com/docs/free).
+- **Відома пастка Blueprint:** якщо `databases.diskSizeGB` заданий у `render.yaml`, а план
+  бази — Free, Render відхиляє Blueprint з помилкою `plan Free cannot change disk size`.
+  Поле `diskSizeGB` дійсне лише для платних планів PostgreSQL — на Free його не вказувати.
 
 ## Порядок налаштування
 
@@ -113,10 +118,18 @@ UNISLOT_DATABASE_URL=postgresql+psycopg://unislot_app:<пароль>@<хост>:
 runtime-ролі:
 
 ```powershell
-.\.venv\Scripts\python.exe -X utf8 scripts/create_admin.py --env-file .env.render.local --email admin@example.invalid --full-name "Demo Administrator"
+.\.venv\Scripts\python.exe -X utf8 scripts/create_admin.py --env-file .env.render.local --email admin@ukma.edu.ua --full-name "Demo Administrator"
 ```
 
-Пароль вводиться приховано в терміналі. Увійди в UI, створи синтетичний акаунт провайдера,
+```bash
+# macOS/Linux
+python -X utf8 scripts/create_admin.py --env-file .env.render.local --email admin@ukma.edu.ua --full-name "Demo Administrator"
+```
+
+Не використовуй псевдо-домени на кшталт `example.invalid`/`example.com` — `email_validator`
+відхиляє зарезервовані домени (RFC 2606) одразу, а решту перевіряє реальним DNS/MX-запитом,
+тож домен має фактично існувати. Пароль вводиться приховано в терміналі. Увійди в UI, створи
+синтетичний акаунт провайдера,
 признач йому роль через адміністративний кабінет, додай ресурс та слоти; окремо створи
 студента для демонстрації пошуку, бронювання, скасування/перенесення й відмов 401/403/409.
 Не використовуй реальні персональні дані.
@@ -125,19 +138,25 @@ runtime-ролі:
 
 Після стану **Live** відкрий:
 
-- `https://<render-service>.onrender.com/health` — має повернути `{"status":"ok"}`;
-- `https://<render-service>.onrender.com/` — Web UI;
-- `https://<render-service>.onrender.com/api-docs` — Swagger UI.
+- [`https://unislot-api.onrender.com/health`](https://unislot-api.onrender.com/health) —
+  повертає `{"status":"ok","version":"1.0.0-alpha.1"}` ✓ перевірено 11.12.2026;
+- [`https://unislot-api.onrender.com/`](https://unislot-api.onrender.com/) — Web UI ✓;
+- [`https://unislot-api.onrender.com/api-docs`](https://unislot-api.onrender.com/api-docs) —
+  Swagger UI ✓.
 
-Після фактичної перевірки внеси адресу сервісу до README та заміни TODO в
-[`Labs/midterm-presentation.txt`](../../Labs/midterm-presentation.txt) на справжнє
-посилання на відео 4–5 хвилин. Сам файл конфігурації не є доказом розгортання.
+Логін адміністратора перевірено через `POST /api/v1/auth/login` — відповідь `200`,
+коректний `csrf_token`, Secure/HttpOnly cookie-сесія. Логи `unislot-worker` чисті —
+регулярні цикли `{"claimed": 0, "sent": 0, "failed": 0}` без трейсбеків і без
+reconnect-storm. Адреса сервісу внесена до README; TODO в
+[`Labs/midterm-presentation.txt`](../../Labs/midterm-presentation.txt) ще потребує
+заміни на справжнє посилання на відео 4–5 хвилин. Сам файл конфігурації не є доказом
+розгортання — доказ саме ці фактичні перевірки.
 
 ## Межі підготовленого
 
-`render.yaml` описує цільові сервіси, але сам не створює їх у Render.
-Тимчасова публічна демонстрація через HTTPS-тунель має окремі обмеження доступності;
-для підтвердження запуску саме на Render потрібні URL сервісу та фактичні перевірки.
+`render.yaml` сам по собі описує цільові сервіси й не створює їх автоматично — Blueprint
+у Render Dashboard потрібно створити/синхронізувати вручну, а секрет `UNISLOT_DATABASE_URL`
+і обмежену роль `unislot_app` — підготувати окремо (кроки 1–4 вище).
 
 ## Використання ШІ
 
@@ -147,6 +166,11 @@ runtime-ролі:
   команди міграцій, створення адміністратора й Worker — з відповідними CLI та їхнім
   `--help`. Перевірено розділення owner/runtime URL у налаштуваннях та ігнорування
   локальних `.env.*` у Git.
-- **Межі перевірки** — це статична звірка підготовленої конфігурації та інструкції.
-  Прохід на реальному Render-сервісі потребує створення ресурсів і виконання кроку
-  «Перевір і зафіксуй адресу» з цієї інструкції.
+- **Межі перевірки (підготовка, OpenAI Codex)** — початково це була статична звірка
+  конфігурації та інструкції без фактичного розгортання.
+- **Фактичне розгортання (Claude, 11.12.2026)** — покроково виконано створення Blueprint,
+  виправлення помилки `diskSizeGB` на Free-плані бази, створення ролі `unislot_app`,
+  застосування міграцій, налаштування `UNISLOT_DATABASE_URL`, створення адміністратора та
+  перевірку `/health`, логіну, Web UI, Swagger UI й логів Worker — під контролем і з
+  підтвердженням учасника команди на кожному кроці (команди виконувалися на його машині,
+  результати звірялися з реальним виводом терміналу й дашборду Render, а не припускалися).
