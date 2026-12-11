@@ -10,22 +10,34 @@
 простежуваності [`docs/requirements/rtm.md`](../docs/requirements/rtm.md) (історій без
 запланованого тестового випадку — 0).
 
-Реалізовано основний цикл бронювання (пошук ресурсів, фільтрація за місткістю, бронювання й
-скасування слотів, автентифікація через demo-токени), API задокументовано в
-[`docs/api/api-design.md`](../docs/api/api-design.md) та `openapi-generated.yaml`. Реалізовано
-й нагадування про бронювання (US-005: `src/unislot/notifications/domain/reminders.py`, Worker,
-доставка через чергу outbox з повторними спробами) — критерії приймання в `user-stories.md`
-візуально непозначені `[ ]`, але так само непозначені в усіх 14 історіях без винятку: це
-конвенція документа (шаблон критеріїв ніколи не «галочили»), а не ознака незавершеності саме
-цієї історії. Підтверджено прогоном `pytest -q tests/unit/test_reminders.py
+Реалізовано весь основний цикл продукту, усі **44 з 44 функціональних вимог** без частково
+реалізованих (локальна звірка — [`docs/implementation/fr-readiness-audit.md`](../docs/implementation/fr-readiness-audit.md)):
+пошук і фільтрація ресурсів, бронювання й скасування слотів із захистом від подвійного
+бронювання (частковий унікальний індекс і обмеження `EXCLUDE` у PostgreSQL), **парольна
+автентифікація** (Argon2id, cookie-сесії з захистом від CSRF, обмеження спроб входу —
+[`docs/implementation/password-auth.md`](../docs/implementation/password-auth.md)) з
+інтерфейсами трьох ролей (студент, провайдер, адміністратор), календар провайдера й журнал
+аудиту адміністративних дій. Демо-токени (`demo-*`) лишаються лише другорядним швидким шляхом
+для локальної перевірки без входу — основний шлях саме парольний. API задокументовано в
+[`docs/api/api-design.md`](../docs/api/api-design.md) та `openapi-generated.yaml`.
+
+Реалізовано й нагадування про бронювання (US-005: `src/unislot/notifications/domain/reminders.py`,
+Worker, доставка через чергу outbox з повторними спробами) — критерії приймання в
+`user-stories.md` візуально непозначені `[ ]`, але так само непозначені в усіх 14 історіях без
+винятку: це конвенція документа (шаблон критеріїв ніколи не «галочили»), а не ознака
+незавершеності саме цієї історії. Підтверджено прогоном `pytest -q tests/unit/test_reminders.py
 tests/api/test_booking_reminders.py` → **22 passed**, а `rtm.md` фіксує, що винятки для
 FR-050/052/053/067 і REL-002 (вимоги саме US-005) прибрано, бо є тести з реальною БД, Worker
 та ін'єкцією збою.
 
 **Не встигли:** OQ-001 (числові межі блокування після невдалих спроб входу) лишається відкритим
-питанням — поточні значення в конфігурації тимчасові; FR-015/068 (перегляд календаря провайдера
-й журнал аудиту) мали пріоритет Should і увійшли пізніше за основний цикл (деталі —
-[`docs/implementation/load-worker-calendar-audit.md`](../docs/implementation/load-worker-calendar-audit.md)).
+питанням — поточні значення в конфігурації тимчасові; публічного розгортання системи немає
+(конфігурація Render готова в `main`, але сервіс не створено — [`docs/deployment/render.md`](../docs/deployment/render.md));
+три надійнісні ризики лишаються відкритими (R-03, R-06, R-09 —
+[`docs/reliability/reliability-report.md`](../docs/reliability/reliability-report.md)).
+FR-015/068 (календар провайдера й журнал аудиту) реалізовано й перевірено (деталі —
+[`docs/implementation/load-worker-calendar-audit.md`](../docs/implementation/load-worker-calendar-audit.md)),
+але досі не мають власних user stories — лише запис у відкритих питаннях (OQ-004).
 
 ## 2. Як запустити і перевірити
 
@@ -41,9 +53,13 @@ uvicorn api.main:app --app-dir src --reload --port 3000
 
 Далі: `http://localhost:3000/api-docs` → **Authorize** → демо-токен `demo-student`
 (або `demo-student-2`, `demo-provider`, `demo-provider-2`, `demo-admin`) → **Try it out**.
-Демо-токени — навмисна заглушка автентифікації (Лаб 4), не секрети; без
-`UNISLOT_DEMO_AUTH=1` сервер відповідає на них `401` (V-01,
-[`docs/code-quality/static-analysis.md`](../docs/code-quality/static-analysis.md)).
+Демо-токени — навмисна заглушка автентифікації (Лаб 4) для швидкої перевірки без входу, не
+секрети; без `UNISLOT_DEMO_AUTH=1` сервер відповідає на них `401` (V-01,
+[`docs/code-quality/static-analysis.md`](../docs/code-quality/static-analysis.md)). Це
+найшвидший шлях для смоук-тесту (сховище в пам'яті, без PostgreSQL) — основний продуктовий
+шлях системи використовує **парольний вхід і cookie-сесії** з інтерфейсами трьох ролей;
+постійний режим із PostgreSQL і парольним входом — у
+[`README.md#запуск-на-своєму-комп'ютері`](../README.md).
 
 Автоматичні тести — `pytest` (деталі й відтворення в
 [`docs/testing/testing-strategy.md`](../docs/testing/testing-strategy.md) і
@@ -103,8 +119,8 @@ uvicorn api.main:app --app-dir src --reload --port 3000
 |---|---|---|---|
 | Никита Бабаков | [@NykytaBabakov](https://github.com/NykytaBabakov) | Repo Maintainer, Documentation Lead. Вимоги: US-001–003, US-010–013 (вхід, адмінські ролі), ризики R-001/002/003/006. Lab4: модуль `resources.py`. Lab6: `request_ids.py`, TDD-цикл `log_paths.py`. Lab8: рефакторинг `check_architecture.py` (складність 146→5). Lab10: конвеєр публікації образу в ghcr.io, DORA-метрики р.2, ворота авторства в CI. **292/541** комітів без злиттів, **75** злитих PR (станом на 08.12). | [#283](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/283) (рефакторинг), [#330](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/330) (release-image.yml), [#298](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/298) (ворота авторства) |
 | Павло Дзюбак | [@DziubakPavlo](https://github.com/DziubakPavlo) | CI Maintainer. Вимоги: відкриті питання OQ-001/003 (політика блокування входу), ризик R-004. Архітектура: `threat-model.md` (STRIDE), ADR-003 (деплоймент). Lab4: модуль `resources.py` (API). Lab6: `resource_rules.py` і тести. Lab8: рефакторинг `custom_openapi` (складність 25→11). Lab10: кешоване середовище CI (бонус 2), пошук нестабільних тестів (бонус 4), §3 `dora-summary.md` (першопричини й план покращень). | [#290](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/290) (рефакторинг), [#331](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/331) (кеш CI), [#333](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/333) (flaky hunt) |
-| Денис Пацеля | [@dysett](https://github.com/dysett) | Project Brief Lead (`Project-Description.md`). Архітектура: `data-model.md`, ADR-002. Lab4: модуль `bookings.py` (API). Lab6: `pagination.py`, веде журнал налагодження (`debugging-log.md`). Lab8: рефакторинг `PostgresStore.flush` (складність 34→0), тримає PostgreSQL-частину Лаб 8–9. Lab10: дані й докази `metrics-raw.md` р.2, розділення тестів на швидкий/повільний набір (бонус 3), тримає Windows-раннер онлайн. | [#284](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/284) (рефакторинг), [#329](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/329) (evidence р.2), [#336](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/336) (fast/slow tests) |
-| Аксенія Козуліна | [@asyakozulina](https://github.com/asyakozulina) | Issue Tracker Lead (`CONTRIBUTING.md`, шаблон PR). Вимоги: US-004–009, US-014 (пошук, публікація слотів, сповіщення), власниця `rtm.md`, §5 NFR і §7 реєстру ризиків (R-005). Архітектура: `traceability-matrix.md`, sequence-діаграми. Lab4: модуль `slots.py` (API). Lab6: `slot_rules.py`, `conftest.py`. Lab8: рефакторинг `template_service._generate` (складність 33→8). Lab10: `scripts/dora_metrics.py` (бонус 1), веде трекер issues. | [#286](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/286) (рефакторинг), [#332](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/332) (DORA-скрипт) |
+| Денис Пацеля | [@dysett](https://github.com/dysett) | Project Brief Lead (`Project-Description.md`). Архітектура: `data-model.md`, ADR-002. **Основний цикл продукту** (PR #243, найбільший PR репозиторію: 137 файлів, +20204/-1286 рядків, 10 комітів) — парольна автентифікація, Web UI трьох ролей, PostgreSQL-сховище, календар провайдера. Lab4: модуль `bookings.py` (API). Lab6: `pagination.py`, веде журнал налагодження (`debugging-log.md`). Lab8: рефакторинг `PostgresStore.flush` (складність 34→0), тримає PostgreSQL-частину Лаб 8–9. Lab10: дані й докази `metrics-raw.md` р.2, розділення тестів на швидкий/повільний набір (бонус 3), тримає Windows-раннер онлайн (усі три job CI — `self-hosted, Windows`). | [#243](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/243) (основний цикл продукту), [#284](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/284) (рефакторинг), [#329](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/329) (evidence р.2), [#336](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/336) (fast/slow tests) |
+| Аксенія Козуліна | [@asyakozulina](https://github.com/asyakozulina) | Issue Tracker Lead (`CONTRIBUTING.md`, шаблон PR). Вимоги: US-004–009, US-014 (пошук, публікація слотів, сповіщення), власниця `rtm.md`, §5 NFR і §7 реєстру ризиків (R-005). Архітектура: `traceability-matrix.md`, sequence-діаграми. Lab4: модуль `slots.py` (API). Lab6: `slot_rules.py`, `conftest.py`, доказова база покриття Лаб 6 (PR #206, 64 файли `docs/testing`, +14915 рядків). Lab8: рефакторинг `template_service._generate` (складність 33→8). Lab10: `scripts/dora_metrics.py` (бонус 1), веде трекер issues. | [#206](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/206) (доказова база покриття), [#286](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/286) (рефакторинг), [#332](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/332) (DORA-скрипт) |
 
 Ролі за статутом — [`TeamCharter.md`](../TeamCharter.md), розділ 2; зони відповідальності за
 файлами — `.github/CODEOWNERS`. Внесок вище зведено з CODEOWNERS, нотаток «автор @handle» у
