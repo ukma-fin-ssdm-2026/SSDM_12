@@ -37,8 +37,9 @@ FR-050/052/053/067 і REL-002 (вимоги саме US-005) прибрано, �
 Публічне розгортання на Render виконано й перевірено 11.12.2026 (деталі — §3 нижче і
 [`docs/deployment/render.md`](../docs/deployment/render.md)).
 FR-015/068 (календар провайдера й журнал аудиту) реалізовано й перевірено (деталі —
-[`docs/implementation/load-worker-calendar-audit.md`](../docs/implementation/load-worker-calendar-audit.md)),
-але досі не мають власних user stories — лише запис у відкритих питаннях (OQ-004).
+[`docs/implementation/load-worker-calendar-audit.md`](../docs/implementation/load-worker-calendar-audit.md));
+власних user stories на них свідомо немає (беклог-рішення), а питання обсягу OQ-004 закрито
+31.10.2026 — так, в обсязі.
 
 ## 2. Як запустити і перевірити
 
@@ -90,7 +91,8 @@ uvicorn api.main:app --app-dir src --reload --port 3000
   Підтверджено прогоном з `UNISLOT_SESSION_COOKIE_SECURE=1` — тест проходить (`1 passed`). У CI
   змінна не виставляється в `0`, тому там цей тест проходить штатно.
 - **SonarQube Cloud:** Security Rating **E → A, 0 issues** (з 16.11.2026); когнітивна
-  складність найважчої функції 146 → 44; регресій 0, +38 нових тестів —
+  складність найважчої функції репозиторію 146 → 44 (сама `check_architecture.main` — 146 → 5);
+  регресій 0, +38 нових тестів —
   [`docs/refactoring/sonarcloud-report.md`](../docs/refactoring/sonarcloud-report.md).
 - **Реліз і CHANGELOG:** тег [`v0.2.0`](https://github.com/ukma-fin-ssdm-2026/SSDM_12/releases/tag/v0.2.0)
   (SemVer, автоматично з Conventional Commits через `scripts/release.py`/`release.yml`;
@@ -119,8 +121,8 @@ uvicorn api.main:app --app-dir src --reload --port 3000
   [`static-analysis.md`](../docs/code-quality/static-analysis.md). Також виправлено вразливу
   залежність `filelock` (коміт від 08.12.2026).
 - **Наступні кроки (поза межами семестру):** закрити OQ-001 (числові межі блокування входу),
-  зняти три відкриті надійнісні ризики, зафіксувати в `coverage-report.md` актуальний знімок
-  (938 тестів, 98.33%, див. п.3) замість знімка Лаб 6; відкрита дія **З-1** — другий
+  зняти три відкриті надійнісні ризики, перегенерувати повний звіт покриття (у
+  `coverage-report.md` зараз — актуальні цифри поверх знімка Лаб 6); відкрита дія **З-1** — другий
   self-hosted раннер або перенесення кроків без прив'язки до Windows на `ubuntu-latest`
   (усі шість червоних запусків CI у вікні вимірювання — відмови єдиного раннера, а не коду).
 
@@ -128,19 +130,18 @@ uvicorn api.main:app --app-dir src --reload --port 3000
 
 | Учасник | GitHub | Внесок | Ключові PR |
 |---|---|---|---|
-| Никита Бабаков | [@NykytaBabakov](https://github.com/NykytaBabakov) | Repo Maintainer, Documentation Lead. Вимоги: US-001–003, US-010–013 (вхід, адмінські ролі), ризики R-001/002/003/006. Lab4: модуль `resources.py`. Lab6: `request_ids.py`, TDD-цикл `log_paths.py`. Lab8: рефакторинг `check_architecture.py` (складність 146→5). Lab10: конвеєр публікації образу в ghcr.io, DORA-метрики р.2, ворота авторства в CI. **292/541** комітів без злиттів, **75** злитих PR (станом на 08.12). | [#283](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/283) (рефакторинг), [#330](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/330) (release-image.yml), [#298](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/298) (ворота авторства) |
-| Павло Дзюбак | [@DziubakPavlo](https://github.com/DziubakPavlo) | CI Maintainer. Вимоги: відкриті питання OQ-001/003 (політика блокування входу), ризик R-004. Архітектура: `threat-model.md` (STRIDE), ADR-003 (деплоймент). Lab4: модуль `resources.py` (API). Lab6: `resource_rules.py` і тести. Lab8: рефакторинг `custom_openapi` (складність 25→11). Lab10: кешоване середовище CI (бонус 2), пошук нестабільних тестів (бонус 4), §3 `dora-summary.md` (першопричини й план покращень). | [#290](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/290) (рефакторинг), [#331](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/331) (кеш CI), [#333](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/333) (flaky hunt) |
-| Денис Пацеля | [@dysett](https://github.com/dysett) | Project Brief Lead (`Project-Description.md`). Архітектура: `data-model.md`, ADR-002. **Основний цикл продукту** (PR #243, найбільший PR репозиторію: 137 файлів, +20204/-1286 рядків, 10 комітів) — парольна автентифікація, Web UI трьох ролей, PostgreSQL-сховище, календар провайдера. Lab4: модуль `bookings.py` (API). Lab6: `pagination.py`, веде журнал налагодження (`debugging-log.md`). Lab8: рефакторинг `PostgresStore.flush` (складність 34→0), тримає PostgreSQL-частину Лаб 8–9. Lab10: дані й докази `metrics-raw.md` р.2, розділення тестів на швидкий/повільний набір (бонус 3), тримає Windows-раннер онлайн (усі три job CI — `self-hosted, Windows`). | [#243](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/243) (основний цикл продукту), [#284](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/284) (рефакторинг), [#329](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/329) (evidence р.2), [#336](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/336) (fast/slow tests) |
-| Аксенія Козуліна | [@asyakozulina](https://github.com/asyakozulina) | Issue Tracker Lead (`CONTRIBUTING.md`, шаблон PR). Вимоги: US-004–009, US-014 (пошук, публікація слотів, сповіщення), власниця `rtm.md`, §5 NFR і §7 реєстру ризиків (R-005). Архітектура: `traceability-matrix.md`, sequence-діаграми. Lab4: модуль `slots.py` (API). Lab6: `slot_rules.py`, `conftest.py`, доказова база покриття Лаб 6 (PR #206, 64 файли `docs/testing`, +14915 рядків). Lab8: рефакторинг `template_service._generate` (складність 33→8). Lab10: `scripts/dora_metrics.py` (бонус 1), веде трекер issues. | [#206](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/206) (доказова база покриття), [#286](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/286) (рефакторинг), [#332](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/332) (DORA-скрипт) |
+| Никита Бабаков | [@NykytaBabakov](https://github.com/NykytaBabakov) | Repo Maintainer, Documentation Lead. Вимоги (Лаб 2): `requirements.md` §1, §4 (44 FR), §6, §8, §9; історії US-001–003, US-010–013. Архітектура (Лаб 3): HLD, ADR-001, діаграми компонентів і діяльності, `scripts/check_architecture.py`; за передачею зі статуту §2.2 — ADR-003 (outbox), модель загроз STRIDE і діаграма розгортання. Лаб 4: каркас `src/api/` (помилки RFC 9457, ідентифікатори запитів, пагінація, генерація OpenAPI, Swagger UI на Pages), MCP-сервер. Лаб 5: пакети модулів `src/unislot/`, контракти import-linter, pre-commit. Лаб 6: `request_ids.py`, TDD-цикл `log_paths.py`. Лаб 7: `test-plan.md`, перебір SEC-004. Лаб 8: рефакторинг R-1 `check_architecture.py` (складність 146→5), рішення False Positive для S-1…S-3 (Security Rating A). Лаб 9: Resilience Scavenger Hunt (9 знахідок, 5 правок), окремий job `reliability`. Лаб 10: образ у ghcr.io, `dora-summary.md` р. 2, ворота авторства в CI. Грудень: розгортання на Render, реліз v0.2.0. | [#160](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/160) (межі модулів), [#283](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/283) (рефакторинг), [#253](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/253) (надійність), [#330](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/330) (образ у ghcr.io), [#347](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/347) (ворота авторства) |
+| Павло Дзюбак | [@DziubakPavlo](https://github.com/DziubakPavlo) | CI Maintainer; Менеджер релізу (Лаб 8). Лаб 4: роутер і схеми ресурсів із тестами (каталог із фільтрами, адміністративне керування, PATCH розрізняє відсутнє поле й `null`); крок CI «закомічена OpenAPI збігається з кодом». Лаб 5: ворота CI — Ruff, Bandit, detect-secrets, pip-audit, import-linter; Dependabot; виправлення вразливості V-01 разом із регресійним тестом. Лаб 6: `resource_rules.py` (мутаційні й property-тести місткості), поріг покриття 90 % у CI. Лаб 7: ворота простежуваності «тести ↔ `rtm.md`» (бонус 1). Лаб 8: автоматизований реліз із Conventional Commits (`scripts/release.py`, `release.yml`), релізи v0.1.0 і v0.1.1, рефакторинг R-4 `custom_openapi` (складність 25→11). Лаб 9: `reliability-report.md`. Лаб 10: кешоване середовище CI (бонус 2), пошук нестабільних тестів (бонус 4), §3 `dora-summary.md` (першопричини й план покращень). Грудень: оновлення вразливої залежності `filelock`. Власник рішень OQ-001, OQ-003 і ризику R-004. | [#177](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/177) (V-01), [#230](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/230) (ворота простежуваності), [#281](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/281) (автоматизований реліз), [#331](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/331) (кеш CI), [#333](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/333) (flaky hunt) |
+| Денис Пацеля | [@dysett](https://github.com/dysett) | Project Brief Lead; Аналітик коду й безпеки (Лаб 8). Архітектура (Лаб 3): `data-model.md` (ER з інваріантами цілісності), ADR-002 (подвійне бронювання забороняє PostgreSQL). Лаб 4: роутер бронювань, `api-design.md`. Лаб 5: доменний шар `Booking` без фреймворку, `progress.md`. Лаб 6: тести пагінації, стану бронювання й правил слотів; виправлення дефекту курсора; `debugging-log.md`. Лаб 7: модуль нагадувань (тести-специфікація → код агента). **Основний цикл продукту — PR #243** (найбільший PR репозиторію: 137 файлів, +20204/-1286 рядків; код згенеровано Codex, це розкрито в PR): PostgreSQL-сховище, парольна автентифікація, Web UI трьох ролей, outbox і Worker, календар провайдера, журнал аудиту, Blueprint `render.yaml`. Лаб 8: рефакторинг R-2 `PostgresStore.flush` (складність 34→0), виправлення S-2 і S-3. Лаб 9: перевірка готовності PostgreSQL з обмеженими повторами. Лаб 10: `metrics-raw.md` р. 2 і докази, швидкий і повільний набори тестів (бонус 3). Тримає self-hosted раннер CI (усі три job CI — `self-hosted, Windows`). | [#91](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/91) (ADR-002), [#243](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/243) (основний цикл продукту), [#284](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/284) (рефакторинг), [#287](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/287) (S-2, S-3), [#336](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/336) (fast/slow tests) |
+| Аксенія Козуліна | [@asyakozulina](https://github.com/asyakozulina) | Issue Tracker Lead (issues, мітки, процес завдань). Вимоги (Лаб 2): історії US-004–009, US-014; §5 нефункціональні вимоги за ISO/IEC 25010; реєстр ризиків і відкриті питання §7; матриця простежуваності `rtm.md`. Архітектура (Лаб 3): `traceability-matrix.md` зі сценаріями якості, діаграми послідовності. Лаб 4: роутер слотів (пошук і публікація), `quality-attributes.md` з виміряною базою. Лаб 5: конфігурація Ruff і Bandit, `static-analysis.md`, порівняння ШІ-огляду з оглядом на парі. Лаб 6: тести сервісів слотів і меж київського календаря, доказова база покриття (PR #206: 64 файли, +14915 рядків), TDD-цикл перевірки SHA-256-інвентарю джерел (QA-17). Лаб 7: таблиця рішень SEC-002 (бонус 2), рецензія плану тестування (PR #229) і огляд ШІ-коду модуля нагадувань (PR #232, `review-log.md` §3). Лаб 8: рефакторинг R-3 `template_service._generate` (складність 33→8), `scripts/regression_compare.py` і регресія `v0.1.0` → `v0.1.1`. Лаб 10: `scripts/dora_metrics.py` (бонус 1). | [#63](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/63) (RTM), [#206](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/206) (доказова база покриття), [#234](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/234) (SEC-002), [#286](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/286) (рефакторинг), [#288](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/288) (регресія), [#332](https://github.com/ukma-fin-ssdm-2026/SSDM_12/pull/332) (DORA-скрипт) |
 
-Ролі за статутом — [`TeamCharter.md`](../TeamCharter.md), розділ 2; зони відповідальності за
-файлами — `.github/CODEOWNERS`. Внесок вище зведено з CODEOWNERS, нотаток «автор @handle» у
-[`docs/requirements/user-stories.md`](../docs/requirements/user-stories.md) і
-[`requirements.md`](../docs/requirements/requirements.md), таблиці рефакторингів §5
-[`sonarcloud-report.md`](../docs/refactoring/sonarcloud-report.md) і внутрішнього плану Лаб 10;
-PR-номери звірено з `git log --all --merges`. Це не вичерпний перелік — кожен учасник може
-доповнити власними рядками, яких тут не видно (наприклад, що саме обговорювалось і вирішувалось
-усно чи в Teams).
+Внесок у таблиці — за авторством у git (`git log`, `git blame`) і записами статуту
+([`TeamCharter.md`](../TeamCharter.md), розділ 2, зокрема передачі артефактів у §2.1–§2.2).
+Зони відповідальності за файлами (`.github/CODEOWNERS`) — не те саме, що авторство: попередня
+редакція цього розділу частково спиралася на CODEOWNERS і приписувала кілька артефактів
+власникам зон, а не авторам; виправлено після оцінки за тегом `final-project-2026-12-09`.
+PR-номери звірено з `git log --merges`. Це не вичерпний перелік — кожен учасник може доповнити
+власними рядками, яких тут не видно (наприклад, що обговорювалось і вирішувалось усно чи в Teams).
 
 ---
 
@@ -153,4 +154,6 @@ Claude на основі вмісту репозиторію (docs/, CODEOWNERS,
 саме для цієї перевірки (`937 passed, 1 failed`; причина єдиного падіння встановлена й пояснена
 в п.3 — вплив локального прапорця cookie, а не дефект коду). Посилання на зелений прогін CI
 в п.3 (№48111253121) перевірено командою `gh run list --workflow=CI --branch=main --event=push
---status=success` — підтверджено `push`/`main`/`success`.*
+--status=success` — підтверджено `push`/`main`/`success`. Таблицю §5 після оцінки за тегом
+переписано з Claude: кожен згаданий файл і PR звірено з `git log`/`git blame` і передачами
+артефактів у статуті §2.1–§2.2.*
